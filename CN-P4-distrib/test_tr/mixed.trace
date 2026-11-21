@@ -1,0 +1,12 @@
+BUCKET 2 1.0
+TOKEN tok_alice alice user
+TOKEN tok_bob bob user
+
+# Attacker IP 10.0.0.9 sends 3 bad requests in 20ms:
+# first two fail BOLA/schema (consuming tokens), 3rd hits 429 RATE_LIMIT first
+REQ 1000 10.0.0.9 tok_alice GET /users/bob/profile
+REQ 1010 10.0.0.9 tok_alice POST /orders/alice item=bad<script>;amount=1
+REQ 1020 10.0.0.9 tok_alice GET /users/alice/profile
+
+# Legitimate user on 10.0.0.2 succeeds
+REQ 1030 10.0.0.2 tok_bob POST /orders/bob item=router;amount=3

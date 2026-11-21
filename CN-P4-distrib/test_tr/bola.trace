@@ -1,0 +1,19 @@
+BUCKET 10 1.0
+TOKEN tok_alice alice user
+TOKEN tok_bob bob user
+TOKEN tok_admin admin admin
+
+# Missing and unknown tokens -> 401 UNAUTHENTICATED
+REQ 1000 10.0.0.1 - GET /users/alice/profile
+REQ 1010 10.0.0.1 tok_fake GET /users/alice/profile
+
+# BOLA attacks -> 403 BOLA_FORBIDDEN
+REQ 1020 10.0.0.1 tok_alice GET /users/bob/profile
+REQ 1030 10.0.0.2 tok_bob POST /orders/alice item=book;amount=1
+
+# Unknown route -> 403 UNKNOWN_ROUTE
+REQ 1040 10.0.0.1 tok_alice GET /internal/metrics
+
+# Admin and self-access -> 200 OK
+REQ 1050 10.0.0.3 tok_admin GET /users/bob/profile
+REQ 1060 10.0.0.1 tok_alice GET /users/alice/profile

@@ -1,0 +1,10 @@
+BUCKET 3 1.0
+TOKEN tok_alice alice user
+TOKEN tok_bob bob user
+TOKEN tok_admin admin admin
+
+REQ 1000 10.0.0.1 tok_alice GET /users/alice/profile
+REQ 1020 10.0.0.1 tok_alice POST /orders/alice item=network_book;amount=2
+REQ 1050 10.0.0.2 tok_bob GET /users/bob/profile
+REQ 1100 10.0.0.3 tok_admin GET /users/bob/profile
+REQ 2100 10.0.0.1 tok_alice POST /orders/alice item=cable-cat6;amount=5

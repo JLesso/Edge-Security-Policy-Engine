@@ -1,0 +1,21 @@
+BUCKET 10 1.0
+TOKEN tok_alice alice user
+
+# Valid POST
+REQ 1000 10.0.0.1 tok_alice POST /orders/alice item=switch_8p;amount=1
+
+# Injection / disallowed characters in item
+REQ 1010 10.0.0.1 tok_alice POST /orders/alice item=book'OR1=1;amount=1
+
+# Negative or non-numeric amount
+REQ 1020 10.0.0.1 tok_alice POST /orders/alice item=book;amount=-5
+REQ 1030 10.0.0.1 tok_alice POST /orders/alice item=book;amount=abc
+
+# Unknown extra key
+REQ 1040 10.0.0.1 tok_alice POST /orders/alice item=book;amount=1;role=admin
+
+# Unsupported HTTP method
+REQ 1050 10.0.0.1 tok_alice DELETE /orders/alice -
+
+# GET with unexpected body
+REQ 1060 10.0.0.1 tok_alice GET /users/alice/profile extra=1
