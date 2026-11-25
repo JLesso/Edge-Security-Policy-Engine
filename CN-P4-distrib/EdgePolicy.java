@@ -1,6 +1,5 @@
 import java.util.HashMap;
 import java.util.Map;
-
 public class EdgePolicy {
 
     private static final class TokenInfo {
@@ -46,6 +45,23 @@ public class EdgePolicy {
      * - If tokens >= 1.0, consume 1.0 token and return true; else return false.
      */
     public boolean allowRateLimit(String ip, long nowMs) {
+        if(!buckets.containsKey(ip)){
+            buckets.put(ip,new TokenBucket(bucketCapacity,nowMs));
+        }
+        else{
+            long lastMs = buckets.get(ip).lastMs;
+            double elapsedSec = Math.max(0.0,(nowMs - lastMs)/ 1000.0);
+            double token = buckets.get(ip).tokens;
+            token = Math.min(token + (elapsedSec * refillPerSec), bucketCapacity);
+            buckets.get(ip).tokens = token;
+            buckets.get(ip).lastMs = nowMs;
+        }
+        double token = buckets.get(ip).tokens;
+        if (token >= 1.0){
+            token -= 1.0;
+            buckets.get(ip).tokens = token;
+            return true;
+        }
         return false;
     }
 
@@ -87,6 +103,11 @@ public class EdgePolicy {
      * 4. Otherwise => ALLOW 200 "OK" with the authenticated user's userId.
      */
     public Main.Decision evaluate(Main.Request req) {
-        return null;
+        if(allowRateLimit(req.ip, req.timestampMs)){
+            return new Main.Decision(true,200,"OK","-");
+        }
+        else{
+           return new Main.Decision(false,429,"RATE_LIMIT","-");
+        } 
     }
 }
