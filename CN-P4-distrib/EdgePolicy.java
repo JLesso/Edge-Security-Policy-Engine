@@ -1,5 +1,7 @@
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 public class EdgePolicy {
 
     private static final class TokenInfo {
@@ -90,6 +92,60 @@ public class EdgePolicy {
      * - Any other method, route, or malformed body returns false.
      */
     public boolean validateSchema(String method, String path, String body) {
+        if(method.equals("GET")){
+            if(body == null || body.isEmpty() || body.equals("-")){
+                return true;
+            }
+        }
+        if(method.equals("POST") && path.startsWith("/orders/")){
+            if(body == null || body.isEmpty() || body.equals("-")){
+                return false;
+            }
+            String[] pairs = body.split(";",-1);
+            Set<String> seen = new HashSet<>();
+            for(String pair : pairs){
+                int eq = pair.indexOf("=");
+                if(eq > 0 && eq < pair.length() -1){
+                    String Key = pair.substring(0, eq);
+                    String Value = pair.substring(eq+1);
+                    if(!Key.equals("item")&& !Key.equals("amount")){
+                        return false;
+                    }
+                    if(!seen.add(Key)){
+                        return false;
+                    }
+                    if(Key.equals("item")){
+                        if(Value.length() > 32){
+                            return false;
+                        }
+                        for(int i = 0; i < Value.length(); i++){
+                            char c = Value.charAt(i);
+                            boolean ok = (c>='a'&& c<='z') ||(c=='_'|| c=='-')||(c>='A'&& c<='Z')||(c>='0'&& c<='9');
+                            if(!ok){
+                                return false;
+                            }
+                        }
+                    }
+                    if(Key.equals("amount")){
+                        try{
+                            int amount = Integer.parseInt(Value);
+                            if(!(amount>=1 && amount<=10000)){
+                                return false;
+                            }
+                        } catch(NumberFormatException e){
+                            return false;
+                        }
+                    }
+                }
+                else{
+                    return false;
+                }
+            }
+            if(seen.size() != 2){
+                        return false;
+                    }
+            return true;
+        }
         return false;
     }
 
@@ -103,11 +159,14 @@ public class EdgePolicy {
      * 4. Otherwise => ALLOW 200 "OK" with the authenticated user's userId.
      */
     public Main.Decision evaluate(Main.Request req) {
-        if(allowRateLimit(req.ip, req.timestampMs)){
-            return new Main.Decision(true,200,"OK","-");
+        if(!allowRateLimit(req.ip, req.timestampMs)){
+            return new Main.Decision(false ,429 ,"RATE_LIMIT","-");
+        }
+        else if (!validateSchema(req.method, req.path, req.body)) {
+            return new Main.Decision(false ,400 ,"SCHEMA_INVALID","-");
         }
         else{
-           return new Main.Decision(false,429,"RATE_LIMIT","-");
-        } 
+            return new Main.Decision(true ,200 ,"OK","-");
+        }
     }
 }
